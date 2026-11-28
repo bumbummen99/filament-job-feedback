@@ -40,7 +40,9 @@ Use this skill when a Laravel application needs to integrate the Filament Job Fe
   `Actions\HasSharedOperationFeedback`, and `Actions\InteractsWithSharedOperationFeedback`.
   The source authorizes every operation and supplies ordered cursor events and
   current state. Subscriptions are per component, not durable across reloads;
-  callbacks are not exactly-once. This API does not alter job execution claims.
+  callbacks are not exactly-once. Override the host's protected `sharedOperationOwner()`
+  when authorization uses a non-default guard or tenant-specific identity. This API
+  does not alter job execution claims.
 
 - When an attempt qualifies for the **Stale** badge, a page already tracking the run shows a warning toast once. A bulk action shows one warning while it stays stale and one acceptance summary per submission or replacement. Reloading into an already-stale run does not replay the toast. Staleness does not mean failure.
 

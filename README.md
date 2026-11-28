@@ -101,6 +101,12 @@ requests or callbacks may be repeated or interrupted. Sources own their
 ordering, retention, recovery and state semantics. This API is separate from
 `JobAction` and does not change its execution, claim, retry or callback rules.
 
+Subscription ownership defaults to `Auth::id()`. If the source authorizes
+using another guard, override the host's protected `sharedOperationOwner()` to
+return that guard's user ID, for example `Auth::guard('admin')->id()`. Use the
+same identity and guard for authorization and ownership, and include tenant
+identity if a user's subscriptions must not carry across tenant changes.
+
 ## How job feedback works
 
 - A **run** is one tracked execution of a queued job, including its retries.

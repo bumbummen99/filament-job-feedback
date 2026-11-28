@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Auth\GenericUser;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 use SkyRaptor\FilamentJobFeedback\Contracts\SharedOperationSource;
 use SkyRaptor\FilamentJobFeedback\SharedOperationEvent;
 use SkyRaptor\FilamentJobFeedback\SharedOperationSnapshot;
+use SkyRaptor\FilamentJobFeedback\Tests\Fixtures\GuardedSharedOperationHost;
 use SkyRaptor\FilamentJobFeedback\Tests\Fixtures\SharedOperationHost;
 
 beforeEach(function (): void {
@@ -70,4 +72,20 @@ it('reauthorizes and stops subscriptions after access or user changes', function
 it('rejects unauthorized subscriptions', function (): void {
     $this->source->allowed = false;
     Livewire::test(SharedOperationHost::class)->call('subscribeToSharedOperation', 'a')->assertForbidden();
+});
+
+it('isolates subscriptions using the configured owner identity', function (): void {
+    config(['auth.guards.shared' => ['driver' => 'session', 'provider' => 'users']]);
+    Auth::guard()->forgetUser();
+    Auth::guard('shared')->setUser(new GenericUser(['id' => 1]));
+
+    $polling = Livewire::test(GuardedSharedOperationHost::class)->call('subscribeToSharedOperation', 'a');
+    $resubscribing = Livewire::test(GuardedSharedOperationHost::class)->call('subscribeToSharedOperation', 'a');
+    $this->source->events['a'] = [new SharedOperationEvent(1, 'old')];
+
+    Auth::guard('shared')->setUser(new GenericUser(['id' => 2]));
+    $polling->call('pollSharedOperations')->assertSet('received', [])->assertSet('sharedOperationSubscriptions', []);
+    $resubscribing->call('subscribeToSharedOperation', 'a');
+    $this->source->events['a'][] = new SharedOperationEvent(2, 'new');
+    $resubscribing->call('pollSharedOperations')->assertSet('received', ['a:new']);
 });

@@ -23,6 +23,11 @@ trait InteractsWithSharedOperationFeedback
 
     abstract protected function onSharedOperationState(string $operation, SharedOperationSnapshot $snapshot): bool;
 
+    protected function sharedOperationOwner(): int|string|null
+    {
+        return Auth::id();
+    }
+
     public function hasSharedOperationSubscriptions(): bool
     {
         return $this->sharedOperationSubscriptions !== [];
@@ -33,9 +38,10 @@ trait InteractsWithSharedOperationFeedback
         $source = $this->sharedOperationSource();
         abort_unless($source->canFollow($operation), 403);
         $key = hash('sha256', $operation);
+        $owner = $this->sharedOperationOwner();
 
         if (isset($this->sharedOperationSubscriptions[$key])
-            && $this->sharedOperationSubscriptions[$key]['owner'] === Auth::id()) {
+            && $this->sharedOperationSubscriptions[$key]['owner'] === $owner) {
             return;
         }
         $cursor = $source->cursor($operation);
@@ -46,17 +52,18 @@ trait InteractsWithSharedOperationFeedback
         $this->sharedOperationSubscriptions[$key] = [
             'operation' => $operation,
             'cursor' => $cursor,
-            'owner' => Auth::id(),
+            'owner' => $owner,
         ];
     }
 
     public function pollSharedOperations(): void
     {
         $source = $this->sharedOperationSource();
+        $owner = $this->sharedOperationOwner();
         foreach ($this->sharedOperationSubscriptions as $key => $subscription) {
             $operation = $subscription['operation'];
 
-            if ($subscription['owner'] !== Auth::id() || ! $source->canFollow($operation)) {
+            if ($subscription['owner'] !== $owner || ! $source->canFollow($operation)) {
                 unset($this->sharedOperationSubscriptions[$key]);
 
                 continue;
