@@ -581,6 +581,10 @@ trait InteractsWithJobFeedback
                 : $this->getAction($name, isMounting: false);
         }
 
+        if (! $action instanceof JobAction && ! $action instanceof JobBulkAction) {
+            return null;
+        }
+
         if (($bulk ? ! $action instanceof JobBulkAction : ! $action instanceof JobAction) || $action->isHidden() || ! $action->isAuthorized()) {
             return null;
         }
