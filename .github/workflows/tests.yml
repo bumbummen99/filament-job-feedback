@@ -109,3 +109,19 @@ jobs:
         with:
           name: playwright-filament-${{ strategy.job-index }}
           path: test-results/
+
+  tests-passed:
+    name: Tests Passed
+    if: always()
+    needs:
+      - tests
+      - browser
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify matrix
+        env:
+          TESTS: ${{ needs.tests.result }}
+          BROWSER: ${{ needs.tests.result }}
+        run: |
+          test "$TESTS" = "success"
+          test "$BROWSER" = "success"
